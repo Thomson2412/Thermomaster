@@ -183,6 +183,15 @@ sensor:
       reference_temperature: 25°C
       reference_resistance: ${ntc_r25}
     filters:
+      # Skip readings while the screen is brighter than standby, and for 15 s
+      # after: its current pulls the 3.3 V rail down, which reads as colder.
+      # The thermostat keeps the last value meanwhile.
+      - lambda: |-
+          auto &v = id(display_backlight).current_values;
+          if (v.get_state() * v.get_brightness() > 0.15f)
+            id(ntc_hold_until) = millis() + 15000;
+          if ((int32_t) (millis() - id(ntc_hold_until)) < 0) return {};
+          return x;
       # A broken or shorted sensor wire gives an absurd value. Report NaN
       # instead, so it can never look like "very cold room".
       - lambda: |-
@@ -373,6 +382,11 @@ font:
 # UI logic
 # ---------------------------------------------------------------------------
 globals:
+  # millis() until which NTC readings are skipped (screen bright, see room_temp)
+  - id: ntc_hold_until
+    type: uint32_t
+    initial_value: '0'
+
   # Integral part of the flow setpoint (degC) and when it was last updated.
   # Kept across presets; cleared on reboot and when the mode is set to OFF.
   - id: flow_i
