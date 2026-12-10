@@ -2,10 +2,11 @@ substitutions:
   name: "thermomaster"
   friendly_name: "Thermomaster"
 
+  # Room temperature NTC: 3.3 V -> NTC -> ntc_pin -> ntc_divider -> GND
   ntc_pin: GPIO16
   ntc_divider: 4.7kOhm
-  ntc_r25: 10kOhm
-  ntc_b: 3950
+  ntc_r25: 10.2kOhm
+  ntc_b: 3435
 
   # Boiler flow temperature (degC) while heating:
   #   flow = flow_min + flow_gain * (target - room) + integral,
@@ -153,27 +154,23 @@ packet_transport:
 # Room temperature (NTC on an ADC pin)
 # ---------------------------------------------------------------------------
 sensor:
-  # 1) voltage on the divider
+  # 1) Voltage on the divider
   - platform: adc
     id: ntc_adc
-    name: "NTC Voltage"
-    internal: true
     pin: ${ntc_pin}
     attenuation: 12db
     samples: 64
     update_interval: 5s
 
-  # 2) NTC resistance. DOWNSTREAM = the NTC is on the GND side of the divider
+  # 2) NTC resistance. UPSTREAM: the NTC is on the 3.3 V side of the divider
   - platform: resistance
     id: ntc_resistance
-    name: "NTC Resistance"
-    internal: true
     sensor: ntc_adc
     configuration: UPSTREAM
     resistor: ${ntc_divider}
     reference_voltage: 3.3V
 
-  # 3) temperature
+  # 3) Temperature
   - platform: ntc
     id: room_temp
     name: "Room Temperature"
@@ -202,8 +199,6 @@ sensor:
       - exponential_moving_average:
           alpha: 0.08
           send_every: 2
-      # Calibrate against a reference thermometer if needed:
-      # - offset: -0.5
 
   # Boiler flow temperature to request (degC), sent to the gateway:
   #   flow = flow_min + flow_gain * (target - room) + integral,
@@ -379,7 +374,7 @@ font:
     glyphs: "OF "
 
 # ---------------------------------------------------------------------------
-# UI logic
+# State and UI logic
 # ---------------------------------------------------------------------------
 globals:
   # millis() until which NTC readings are skipped (screen bright, see room_temp)
