@@ -194,10 +194,10 @@ sensor:
       - lambda: |-
           if (x < -10.0f || x > 40.0f) return NAN;
           return x;
-      # Exponential moving average: time constant ~1 min at one reading
-      # per 5 s (5 s / 0.08). Lower alpha = smoother but slower.
+      # Exponential moving average: time constant ~3 min at one reading
+      # per 5 s (5 s / 0.03). Lower alpha = smoother but slower.
       - exponential_moving_average:
-          alpha: 0.08
+          alpha: 0.03
           send_every: 2
 
   # Boiler flow temperature to request (degC), sent to the gateway:
